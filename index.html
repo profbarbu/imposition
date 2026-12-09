@@ -237,7 +237,7 @@ window.addEventListener('load', () => {
    `<div id="out-hint" class="text-[11px] text-slate-400 bg-slate-900/40 p-2 rounded border border-slate-800"></div>`;
 
   /* ---------- Accordéon des sections ---------- */
-  $('side').querySelectorAll('h2.acc-head').forEach(h=>{
+  $('side').querySelectorAll('h2.acc-head').forEach((h,idx)=>{
     const body=document.createElement('div');
     body.className='space-y-3 pt-1 pb-2';
     let el=h.nextElementSibling;
@@ -247,6 +247,10 @@ window.addEventListener('load', () => {
       el=nxt;
     }
     h.after(body);
+    if(idx>0){
+      body.classList.add('hidden');
+      h.querySelector('svg').style.transform='rotate(-90deg)';
+    }
     h.onclick=()=>{
       const closed=body.classList.toggle('hidden');
       h.querySelector('svg').style.transform=closed?'rotate(-90deg)':'rotate(0deg)';
