@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'Imposeur</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{orange:{400:"#f49200",500:"#f49200",600:"#d87e00"}}}}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+body{font-family:Inter,system-ui,-apple-system,sans-serif}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.checker{background-color:#0f172a;background-image:linear-gradient(45deg,#1e293b 25%,transparent 25%),linear-gradient(-45deg,#1e293b 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1e293b 75%),linear-gradient(-45deg,transparent 75%,#1e293b 75%);background-size:24px 24px;background-position:0 0,0 12px,12px -10px,-12px 0}
+body.light .checker{background-color:#e2e8f0;background-image:linear-gradient(45deg,#cbd5e1 25%,transparent 25%),linear-gradient(-45deg,#cbd5e1 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#cbd5e1 75%),linear-gradient(-45deg,transparent 75%,#cbd5e1 75%)}
+body.light ::-webkit-scrollbar-track{background:#f1f5f9}
+body.light ::-webkit-scrollbar-thumb{background:#94a3b8}
+body.light ::-webkit-scrollbar-thumb:hover{background:#64748b}
+body.light .bg-slate-950{background-color:#e2e8f0!important}
+body.light .bg-slate-900{background-color:#ffffff!important}
+body.light .bg-slate-900\/50{background-color:rgba(248,250,252,0.85)!important}
+body.light .bg-slate-900\/40{background-color:rgba(241,245,249,0.9)!important}
+body.light .bg-slate-800{background-color:#f8fafc!important}
+body.light .bg-slate-800\/90{background-color:#f8fafc!important}
+body.light .bg-slate-700{background-color:#e2e8f0!important}
+body.light .bg-slate-700\/60{background-color:#e2e8f0!important}
+body.light .bg-slate-700\/80{background-color:#cbd5e1!important}
+body.light .hover\:bg-slate-700:hover,body.light .hover\:bg-slate-700\/80:hover,body.light .hover\:bg-slate-600:hover{background-color:#cbd5e1!important}
+body.light .hover\:bg-slate-900:hover{background-color:#f1f5f9!important}
+body.light .border-slate-800,body.light .border-slate-700,body.light .border-slate-700\/80,body.light .border-slate-600\/50{border-color:#cbd5e1!important}
+body.light .text-white,body.light .text-slate-100{color:#0f172a!important}
+body.light .text-slate-200{color:#1e293b!important}
+body.light .text-slate-300{color:#334155!important}
+body.light .text-slate-400{color:#475569!important}
+body.light #btn-export,body.light #btn-export *{color:#ffffff!important}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#1e293b}
+::-webkit-scrollbar-thumb{background:#475569;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#64748b}
+</style>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen flex flex-col overflow-hidden select-none">
+
+<!-- EN-TÊTE -->
+<header class="bg-slate-800 border-b border-slate-700 px-5 py-2.5 flex items-center justify-between shrink-0 shadow-md">
+  <div class="flex items-center gap-3">
+    <div>
+      <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+        L'Imposeur
+        <span class="text-[10px] bg-orange-500/20 text-orange-400 font-semibold px-2 py-0.5 rounded border border-orange-500/30">v3.1</span>
+      </h1>
+      <p class="text-xs text-slate-400">Logiciel de montage & prépresse pour plaques offset et presse numérique</p>
+    </div>
+  </div>
+  <div class="flex gap-2">
+    <button id="btn-theme" title="Changer de thème" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold rounded-lg border border-slate-600/50 transition flex items-center gap-1.5">
+      <svg id="ico-sun" class="w-4 h-4 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+      <svg id="ico-moon" class="w-4 h-4 text-slate-700 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      <span id="lbl-theme">Mode jour</span>
+    </button>
+    <button id="btn-dummy" class="px-3.5 py-1.5 border border-orange-500 text-orange-400 hover:bg-slate-700/80 active:bg-slate-700 text-xs font-semibold rounded-lg transition">
+      <span class="flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        Exporter le Dummy
+      </span>
+    </button>
+    <button id="btn-export" class="px-4 py-1.5 bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white text-xs font-bold rounded-lg shadow-lg shadow-orange-500/20 transition">
+      <span class="flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+        Exporter Imposition PDF
+      </span>
+    </button>
+  </div>
+</header>
+
+<!-- CONTENU PRINCIPAL -->
+<div class="flex-1 flex overflow-hidden">
+
+  <!-- PANNEAU LATÉRAL -->
+  <aside id="side" class="w-96 bg-slate-800/90 border-r border-slate-700 overflow-y-auto p-4 space-y-2 shrink-0"></aside>
+
+  <!-- ZONE DE PREVISUALISATION -->
+  <main class="flex-1 bg-slate-950 flex flex-col overflow-hidden relative">
+    
+    <!-- BARRE D'OUTILS -->
+    <div class="bg-slate-800 border-b border-slate-700 px-4 py-2 flex flex-wrap items-center justify-between gap-y-2 text-xs text-slate-300">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          Plaque : <b id="i-plate" class="text-white font-mono"></b>
+        </span>
+        <span class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          Feuille / Signature : <b id="i-sheet" class="text-white font-mono"></b>
+        </span>
+        <span>
+          Côté : 
+          <select id="side-sel" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-white font-medium focus:border-orange-500">
+            <option value="front">Recto</option>
+            <option value="back">Verso</option>
+          </select>
+        </span>
+        <span>Poses : <b id="i-poses" class="text-white font-mono"></b></span>
+        <span>Perte / Chute : <b id="i-waste" class="text-orange-400 font-mono"></b></span>
+      </div>
+
+      <!-- CONTROLES ZOOM ET NAVIGATION FEUILLES -->
+      <div class="flex items-center gap-3">
+        <span class="flex items-center gap-1 bg-slate-900 px-1.5 py-0.5 rounded-lg border border-slate-700">
+          <button id="z-out" class="w-6 h-6 flex items-center justify-center bg-slate-800 hover:bg-slate-700 rounded text-slate-200 font-bold">-</button>
+          <b id="zoom" class="w-12 text-center text-orange-400 font-mono text-[11px]"></b>
+          <button id="z-in" class="w-6 h-6 flex items-center justify-center bg-slate-800 hover:bg-slate-700 rounded text-slate-200 font-bold">+</button>
+          <button id="z-fit" class="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 rounded text-slate-200 text-[11px]">Ajuster</button>
+        </span>
+        <div class="flex gap-1 border-l border-slate-700 pl-3">
+          <button id="b-prev" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 active:bg-slate-800 rounded font-medium transition">Précédent</button>
+          <button id="b-next" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 active:bg-slate-800 rounded font-medium transition">Suivant</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- NORMES ET AVERTISSEMENTS -->
+    <div id="warn" class="text-xs text-amber-300 bg-amber-950/60 border-b border-amber-800/50 px-4 py-1.5 empty:hidden font-medium flex items-center gap-2"></div>
+
+    <!-- BOÎTE DE MESSAGE -->
+    <div id="msg-box" class="hidden bg-red-950/90 border-b border-red-700 px-4 py-2 text-xs text-red-200 flex items-center justify-between">
+      <span id="msg-text"></span>
+      <button id="msg-close" class="text-red-300 hover:text-white font-bold px-2">✕</button>
+    </div>
+
+    <!-- CANVAS VIEWPORT -->
+    <div id="vp" class="flex-1 checker p-6 overflow-auto flex relative cursor-grab active:cursor-grabbing">
+      <div id="wrap" class="bg-white shadow-2xl transition-all duration-75 relative m-auto"></div>
+    </div>
+  </main>
+</div>
+
+<script>
+window.addEventListener('load', () => {
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const $=id=>document.getElementById(id);
+  const state={pdf:null,raw:null,name:'imposition',cache:new Map(),sheet:0,side:'front',fit:true,z:1,S:null,icc:null};
+
+  function showMsg(txt){
+    $('msg-text').textContent=txt;
+    $('msg-box').classList.remove('hidden');
+  }
+  $('msg-close').onclick=()=>$('msg-box').classList.add('hidden');
+
+  function applyTheme(light){
+    document.body.classList.toggle('light',light);
+    $('ico-sun').classList.toggle('hidden',light);
+    $('ico-moon').classList.toggle('hidden',!light);
+    $('lbl-theme').textContent=light?'Mode nuit':'Mode jour';
+    try{localStorage.setItem('impo-theme',light?'light':'dark')}catch{}
+  }
+  $('btn-theme').onclick=()=>applyTheme(!document.body.classList.contains('light'));
+  try{if(localStorage.getItem('impo-theme')==='light')applyTheme(true)}catch{}
+
+  const PLATE_GROUPS=[
+   ['Grand format (40 po)',[['p102','Heidelberg SM/CD/XL 102 · 105 · 106',1030,790]]],
+   ['Demi-format (28 po)',[['p74','Heidelberg SM/CD 74 · XL 75 · Roland 200',740,605],['pspr','Komori Sprint',673,559]]],
+   ['Format 20 po et moins',[
+    ['p52','Heidelberg SM 52',525,459],['pgto52','Heidelberg GTO 52',511,400],['pqm','Heidelberg QM 46',505,340],
+    ['pgto','Heidelberg GTO 46',451,370],['pr3302','Ryobi 3302',485,335],['pr3200','Ryobi 3200',470,324],
+    ['ph700','Hamada 700',470,400],['ph601','Hamada 601',457,305],['pm1850','Multi 1850',457,381],['pab9800','AB Dick 9800',492,330]]]];
+  const PLATES={};PLATE_GROUPS.forEach(([,l])=>l.forEach(([id,,w,h])=>PLATES[id]=[w,h]));
+  const SHEETS={'40x25':[40,25],'12x18':[12,18],'13x19':[13,19],'8.5x11':[8.5,11],'11x17':[11,17]};
+  const DOCS={'8.5x11':[8.5,11],'5.5x8.5':[5.5,8.5],'11x17':[11,17],'4x6':[4,6]};
+
+  /* ---------- Interface GUI ---------- */
+  const inp='w-full bg-slate-900 border border-slate-700 rounded-md px-2.5 py-1.5 text-sm focus:outline-none focus:border-orange-500 transition';
+  const lab='block text-xs font-medium text-slate-300 mb-1';
+  const N=(id,l,v,st='0.125')=>`<label class="block"><span class="${lab}">${l.replace('(in)','(<span class="ul">in</span>)')}</span><input id="${id}" type="number" value="${v}" step="${st}" min="0" class="${inp}"></label>`;
+  const mmIn=v=>(v/25.4).toFixed(2);
+  const PLATE_SEL=`<label class="block"><span class="${lab}">Format de plaque (presse)</span><select id="plate-preset" class="${inp}">${PLATE_GROUPS.map(([g,l])=>`<optgroup label="${g}">${l.map(([id,n,w,h])=>`<option value="${id}">${n} — ${mmIn(w)} x ${mmIn(h)} in</option>`).join('')}</optgroup>`).join('')}<option value="custom">Personnalisé</option></select></label>`;
+  const SEL=(id,l,o)=>`<label class="block"><span class="${lab}">${l}</span><select id="${id}" class="${inp}">${o.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>`;
+  const CK=(id,l,on=1)=>`<label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer hover:text-white transition"><input type="checkbox" id="${id}" ${on?'checked':''} class="rounded border-slate-700 bg-slate-900 text-orange-500 focus:ring-orange-500 w-4 h-4"><span>${l}</span></label>`;
+  const H=t=>`<h2 class="acc-head flex items-center justify-between cursor-pointer select-none text-xs font-bold uppercase tracking-wider text-orange-400 hover:text-orange-300 border-b border-slate-700/80 pb-1.5 pt-2 transition"><span>${t}</span><svg class="w-4 h-4 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg></h2>`;
+  const G2=x=>`<div class="grid grid-cols-2 gap-2.5">${x}</div>`;
+
+  $('side').innerHTML=
+   H('1. Plaque d\'impression')+SEL('unit','Unités de mesure',[['in','Pouces (in)'],['mm','Millimètres (mm)']])+PLATE_SEL+
+   G2(N('plate-w','Largeur plaque (in)',40.55,'0.1')+N('plate-h','Hauteur plaque (in)',31.1,'0.1'))+
+   `<button id="b-pswap" class="w-full bg-slate-700/60 hover:bg-slate-700 text-slate-200 text-xs py-1.5 rounded-md font-medium border border-slate-600/50 transition">Pivoter la plaque (L ↔ H)</button>`+
+
+   H('2. Positionnement de la feuille')+
+   G2(
+     SEL('align-x','Alignement X',[['center','Centré'],['left','Plaqué Gauche'],['right','Plaqué Droite'],['custom','Manuel']])+
+     SEL('align-y','Alignement Y',[['center','Centré'],['bottom','Bas (Pince)'],['top','Haut'],['custom','Manuel']])
+   )+
+   G2(N('off-x','Décalage X (in)',0,'0.0625')+N('off-y','Décalage Y (in)',0,'0.0625'))+
+
+   H('3. Feuille d\'impression')+
+   `<div id="plate-hint" class="text-[11px] text-orange-400 font-medium"></div>`+ 
+   SEL('sheet-preset','Préréglage feuille',[['40x25','40 x 25 in'],['12x18','12 x 18 in'],['13x19','13 x 19 in'],['8.5x11','8.5 x 11 in'],['11x17','11 x 17 in'],['custom','Personnalisé']])+
+   G2(N('sheet-w','Largeur (in)',40,'0.1')+N('sheet-h','Hauteur (in)',25,'0.1'))+
+   `<button id="b-swap" class="w-full bg-slate-700/60 hover:bg-slate-700 text-slate-200 text-xs py-1.5 rounded-md font-medium border border-slate-600/50 transition">Pivoter la feuille (L ↔ H)</button>`+
+
+   H('4. Prise de pince & Mordant')+
+   CK('k-grip-guide','Guide visuel de pince', 1)+
+   SEL('grip-side','Côté de la pince',[['bottom','Bas (Standard offset)'],['top','Haut'],['left','Gauche'],['right','Droite']])+
+   G2(N('grip','Marge de pince (in)',0.5,'0.0625')+N('mordant','Non-imprimable / Mordant (in)',0.375,'0.0625'))+
+   N('margin','Marges latérales (in)',0.25,'0.0625')+
+
+   H('5. Document fini')+
+   SEL('doc-preset','Préréglage document',[['8.5x11','8.5 x 11 in'],['5.5x8.5','5.5 x 8.5 in'],['11x17','11 x 17 in'],['4x6','4 x 6 in'],['custom','Personnalisé']])+
+   SEL('mode','Mode d\'imposition',[['saddle','Brochure à cheval (Saddle Stitch)'],['step','Grille répétée (Step & Repeat)'],['stack','Coupe et piles (Cut & Stack)']])+
+   G2(N('doc-w','Largeur fini (in)',8.5)+N('doc-h','Hauteur fini (in)',11))+
+   G2(N('bleed','Fond perdu (in)',0.125,'0.0625')+N('gutter','Gouttières (in)',0.25,'0.0625'))+
+   SEL('rot','Rotation des poses',[['none','Aucune'],['auto','Auto (optimiser la feuille)'],['90','Forcer 90°']])+
+   SEL('flip','Mode de retiration (Verso)',[['long','Bascule latérale (Long edge)'],['tumble','Bascule par la tête (Tumble / Short edge)']])+
+   N('creep','Chasse / Creep papier (in)',0,'0.001')+
+   N('pages','Nombre de pages PDF',16,'1')+
+
+   H('6. Source PDF')+
+   `<div id="dz" class="border-2 border-dashed border-slate-700 hover:border-orange-500 rounded-lg p-4 text-center cursor-pointer text-xs text-slate-300 bg-slate-900/50 hover:bg-slate-900 transition">
+     <input type="file" id="file" accept="application/pdf" class="hidden">
+     <span id="fname" class="font-medium">Cliquez ou déposez un fichier PDF ici</span>
+   </div>`+
+
+   H('7. Repères d\'impression')+
+   CK('k-guides','Guides de poses & fond perdu')+
+   CK('k-plate','Afficher la plaque entière')+
+   CK('k-fold','Lignes de pliage')+
+   CK('k-crop','Traits de coupe')+
+   CK('k-reg','Repères de calage')+
+   CK('k-bars','Gamme CMJN')+
+   CK('k-info','Ligne d\'information')+
+
+   H('8. Options d\'exportation')+
+   SEL('out-format','Format de sortie',[['pdf','PDF vectoriel (Standard)'],['pdfx4','PDF/X-4 (Norme ISO)'],['pdfr','PDF Raster (Images)'],['png','PNG séparés']])+
+   SEL('out-dpi','Résolution (Raster)',[['72','72 DPI'],['150','150 DPI'],['300','300 DPI'],['600','600 DPI']])+
+   SEL('profile','Profil CMJN',[['none','Aucun'],['fogra39','FOGRA39 (Couché Europe)'],['fogra51','FOGRA51 / PSO Coated v3'],['fogra47','FOGRA47 / PSO Uncoated v3'],['gracol','GRACoL 2006 (US)'],['swop','SWOP 2006 (US)']])+
+   `<label class="block"><span class="${lab}">Profil ICC personnalisé</span><input type="file" id="icc" accept=".icc,.icm" class="w-full text-xs text-slate-300 bg-slate-900 rounded border border-slate-700 p-1"></label>`+
+   `<div id="out-hint" class="text-[11px] text-slate-400 bg-slate-900/40 p-2 rounded border border-slate-800"></div>`;
+
+  /* ---------- Accordéon des sections ---------- */
+  $('side').querySelectorAll('h2.acc-head').forEach(h=>{
+    const body=document.createElement('div');
+    body.className='space-y-3 pt-1 pb-2';
+    let el=h.nextElementSibling;
+    while(el&&!el.classList.contains('acc-head')){
+      const nxt=el.nextElementSibling;
+      body.appendChild(el);
+      el=nxt;
+    }
+    h.after(body);
+    h.onclick=()=>{
+      const closed=body.classList.toggle('hidden');
+      h.querySelector('svg').style.transform=closed?'rotate(-90deg)':'rotate(0deg)';
+    };
+  });
+
+  /* ---------- Flèches increment / decrement ---------- */
+  document.querySelectorAll('#side input[type=number]').forEach(i=>{
+    const w=document.createElement('div');w.className='relative';
+    i.parentNode.insertBefore(w,i);w.appendChild(i);i.classList.add('pr-7');
+    const mk=(dir,pos,txt)=>{
+      const b=document.createElement('button');b.type='button';b.tabIndex=-1;b.textContent=txt;
+      b.className='absolute right-px w-6 h-[calc(50%-1px)] text-[9px] font-bold text-slate-400 bg-slate-700/80 hover:bg-orange-500 hover:text-white transition flex items-center justify-center '+pos;
+      b.onclick=()=>{dir>0?i.stepUp():i.stepDown();i.dispatchEvent(new Event('input',{bubbles:true}))};
+      w.appendChild(b);
+    };
+    mk(1,'top-px rounded-tr-md','▲');mk(-1,'bottom-px rounded-br-md','▼');
+  });
+
+  const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d};
+  const chk=id=>$(id).checked;
+  const U=()=>$('unit').value==='mm'?72/25.4:72;
+  const LEN=['plate-w','plate-h','sheet-w','sheet-h','grip','mordant','margin','doc-w','doc-h','bleed','gutter','creep','off-x','off-y'];
+  const fromIn=v=>$('unit').value==='mm'?+(v*25.4).toFixed(2):v;
+
+  function unitUi(){
+    const mm=$('unit').value==='mm';
+    document.querySelectorAll('.ul').forEach(e=>e.textContent=mm?'mm':'in');
+    LEN.forEach(id=>$(id).step=id==='creep'?(mm?.01:.001):(mm?.5:.0625));
+  }
+  function convertUnit(){
+    const mm=$('unit').value==='mm',k=mm?25.4:1/25.4;
+    LEN.forEach(id=>{const v=parseFloat($(id).value);if(Number.isFinite(v))$(id).value=+(v*k).toFixed(mm?2:4)});
+    unitUi();
+  }
+
+  const fromPt=v=>+(v/U()).toFixed($('unit').value==='mm'?2:3);
+  const fromMM=v=>$('unit').value==='mm'?v:+(v/25.4).toFixed(2);
+
+  function enforcePlate(clamp){
+    const pw=num('plate-w',0)*U(),ph=num('plate-h',0)*U();let hit=false;
+    [['sheet-w',pw],['sheet-h',ph]].forEach(([id,max])=>{
+      const el=$(id);
+      if(max>0)el.max=fromPt(max);
+      if(clamp&&max>0&&num(id,0)*U()>max+.5){el.value=fromPt(max);hit=true}
+    });
+    const sp=$('sheet-preset');
+    [...sp.options].forEach(o=>{const d=SHEETS[o.value];o.disabled=!!d&&(d[0]*72>pw+.5||d[1]*72>ph+.5)});
+    if(hit||(sp.selectedOptions[0]&&sp.selectedOptions[0].disabled))sp.value='custom';
+    $('plate-hint').textContent=`Format max plaque : ${fromPt(pw)} x ${fromPt(ph)} ${$('unit').value}`+(hit?' — Ajusté':'');
+  }
+
+  function updateAlignments(){
+    const ax=$('align-x').value, ay=$('align-y').value;
+    const pw=num('plate-w',0)*U(), ph=num('plate-h',0)*U();
+    const sw=num('sheet-w',0)*U(), sh=num('sheet-h',0)*U();
+    const fx=pw-sw, fy=ph-sh;
+
+    if(ax==='center') $('off-x').value=fromPt(fx/2);
+    else if(ax==='left') $('off-x').value=0;
+    else if(ax==='right') $('off-x').value=fromPt(fx);
+
+    if(ay==='center') $('off-y').value=fromPt(fy/2);
+    else if(ay==='bottom') $('off-y').value=fromPt(fy);
+    else if(ay==='top') $('off-y').value=0;
+  }
+
+  function readSettings(){
+    const warn=[],u=U(),len=id=>Math.max(0,num(id,0))*u;
+    const bleed=len('bleed');let gutter=len('gutter');
+    if(gutter<2*bleed){gutter=2*bleed;warn.push('Gouttière réajustée pour éviter le chevauchement.')}
+    
+    const S={
+      plateW:Math.max(72,len('plate-w')),plateH:Math.max(72,len('plate-h')),
+      sheetW:Math.max(72,Math.min(len('sheet-w'),len('plate-w'))),sheetH:Math.max(72,Math.min(len('sheet-h'),len('plate-h'))),
+      docW:Math.max(7,len('doc-w')),docH:Math.max(7,len('doc-h')),bleed,gutter,creep:len('creep'),
+      mode:$('mode').value,flip:$('flip').value,rotOpt:$('rot').value,pages:Math.max(1,Math.floor(num('pages',16))),
+      guides:chk('k-guides'),plateGuide:chk('k-plate'),gripGuide:chk('k-grip-guide'),
+      fold:chk('k-fold'),crop:chk('k-crop'),reg:chk('k-reg'),bars:chk('k-bars'),info:chk('k-info'),
+      gripSide:$('grip-side').value,gripLen:len('grip'),mordantLen:len('mordant'),
+      alignX:$('align-x').value,alignY:$('align-y').value,
+      name:state.name,warn
+    };
+
+    S.vw=S.plateGuide?S.plateW:S.sheetW;
+    S.vh=S.plateGuide?S.plateH:S.sheetH;
+
+    const fx=S.plateW-S.sheetW, fy=S.plateH-S.sheetH;
+    if(S.alignX==='center') S.ox=fx/2;
+    else if(S.alignX==='left') S.ox=0;
+    else if(S.alignX==='right') S.ox=fx;
+    else S.ox=Math.max(0,Math.min(fx,len('off-x')));
+
+    if(S.alignY==='center') S.oy=fy/2;
+    else if(S.alignY==='bottom') S.oy=fy;
+    else if(S.alignY==='top') S.oy=0;
+    else S.oy=Math.max(0,Math.min(fy,len('off-y')));
+
+    S.off=bleed+4;S.len=18;
+    S.slug=(S.crop||S.reg||S.bars||S.info||S.fold)?S.off+S.len:0;
+
+    const m=len('margin'),gp=S.gripLen,gs=S.gripSide;
+    S.mt=gs==='top'?gp:m;S.mb=gs==='bottom'?gp:m;S.ml=gs==='left'?gp:m;S.mr=gs==='right'?gp:m;
+
+    const grid=(cw,ch)=>{
+      const aw=S.sheetW-S.ml-S.mr-2*S.slug,ah=S.sheetH-S.mt-S.mb-2*S.slug,uw=S.mode==='saddle'?2*cw:cw;
+      const nx=Math.max(1,Math.floor((aw+gutter)/(uw+gutter))),ny=Math.max(1,Math.floor((ah+gutter)/(ch+gutter)));
+      const bw=nx*uw+(nx-1)*gutter,bh=ny*ch+(ny-1)*gutter;
+      return {nx,ny,uw,bw,bh,aw,ah,x0:S.ml+S.slug+(aw-bw)/2,y0:S.mt+S.slug+(ah-bh)/2};
+    };
+
+    let G=grid(S.docW,S.docH);S.r90=false;
+    if(S.mode!=='saddle'&&S.rotOpt!=='none'){
+      const G2=grid(S.docH,S.docW);
+      if(S.rotOpt==='90'||G2.nx*G2.ny>G.nx*G.ny){G=G2;S.r90=true}
+    }
+    S.cw=S.r90?S.docH:S.docW;S.ch=S.r90?S.docW:S.docH;S.G=G;
+
+    const slots=G.nx*G.ny;
+    
+    if(S.pages % 4 !== 0 && S.mode==='saddle'){
+      warn.push(`Brochure : La pagination (${S.pages} p.) n'est pas un multiple de 4. Des pages blanches seront ajoutées.`);
+    }
+
+    S.nSheets=S.mode==='saddle'?Math.ceil(Math.ceil(S.pages/4)/slots):S.mode==='step'?Math.ceil(S.pages/2):Math.ceil(S.pages/(2*slots));
+    S.nSheets=Math.max(1,S.nSheets);
+
+    return S;
+  }
+
+  /* ---------- Moteur de Calcul d'Imposition ---------- */
+  function pageFor(S,sh,side,p,r,isRight){
+    const G=S.G,back=side==='back',slots=G.nx*G.ny;
+    const col=back?G.nx-1-p:p,k=r*G.nx+col;
+    let pg,g=0;
+    if(S.mode==='saddle'){
+      const N=Math.ceil(S.pages/4)*4;g=sh*slots+k;
+      if(g>=N/4)return [null,g];
+      pg=!back?(isRight?2*g+1:N-2*g):(isRight?N-2*g-1:2*g+2);
+    }else if(S.mode==='step')pg=2*sh+1+(back?1:0);
+    else pg=k*2*S.nSheets+2*sh+1+(back?1:0);
+    return [pg<=S.pages?pg:null,g];
+  }
+
+  function computeLayout(S,sh,side){
+    const G=S.G,saddle=S.mode==='saddle',cols=saddle?G.nx*2:G.nx;
+    const tum=side==='back'&&S.flip==='tumble',poses=[],marks=[];
+    for(let r=0;r<G.ny;r++)for(let c=0;c<cols;c++){
+      const p=saddle?c>>1:c,right=saddle&&(c&1)===1;
+      const c2=tum?cols-1-c:c,r2=tum?G.ny-1-r:r;
+      const [page,g]=pageFor(S,sh,side,saddle?c2>>1:c2,r2,saddle&&(c2&1)===1);
+      poses.push({
+        x:G.x0+p*(G.uw+S.gutter)+(right?S.cw:0),y:G.y0+r*(S.ch+S.gutter),w:S.cw,h:S.ch,
+        bl:saddle&&right?0:S.bleed,br:saddle&&!right?0:S.bleed,page,foldR:saddle&&!right,
+        rot:((S.r90?90:0)+(tum?180:0))%360,
+        dx:saddle&&page?(right?-1:1)*g*S.creep:0
+      });
+    }
+    const L=(x1,y1,x2,y2,col='k',w=.5,dash)=>marks.push({t:'line',x1,y1,x2,y2,col,w,dash});
+    const top=G.y0,bot=G.y0+G.bh,left=G.x0,right=G.x0+G.bw,{off,len}=S;
+    const edge=a=>[...new Map(a.map(v=>[Math.round(v*100),v])).values()];
+    const xs=edge(Array.from({length:G.nx},(_,p)=>{const a=G.x0+p*(G.uw+S.gutter);return [a,a+G.uw]}).flat());
+    const ys=edge(Array.from({length:G.ny},(_,r)=>{const a=G.y0+r*(S.ch+S.gutter);return [a,a+S.ch]}).flat());
+
+    if(S.crop){
+      xs.forEach(x=>{L(x,top-off-len,x,top-off);L(x,bot+off,x,bot+off+len)});
+      ys.forEach(y=>{L(left-off-len,y,left-off,y);L(right+off,y,right+off+len,y)});
+    }
+    if(saddle&&S.fold)for(let p=0;p<G.nx;p++){
+      const fx=G.x0+p*(G.uw+S.gutter)+S.cw;
+      L(fx,top-off-len,fx,top-off,'k',.5,[3,2]);L(fx,bot+off,fx,bot+off+len,'k',.5,[3,2]);
+    }
+    if(S.reg){const d=off+len/2,r=4;
+      [[left-d,top-d],[right+d,top-d],[left-d,bot+d],[right+d,bot+d]].forEach(([x,y])=>marks.push({t:'reg',x,y,r}));}
+    const by=bot+off+(len-8)/2;
+    if(S.bars)[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1],[0,0,0,.25],[0,0,0,.5],[0,0,0,.75],[1,1,0,0]]
+      .forEach((c,i)=>marks.push({t:'bar',x:left+20+i*10,y:by,s:8,c}));
+    if(S.info)marks.push({t:'text',x:left+120,y:by+7,size:7,
+      text:`${S.name} - Feuille ${sh+1}/${S.nSheets} - ${side==='front'?'Recto':(S.flip==='tumble'?'Verso (Tumble)':'Verso')} - ${S.pages} p.`});
+    return {poses,marks};
+  }
+
+  /* ---------- Rendu SVG ---------- */
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const cmykRGB=([c,m,y,k])=>`rgb(${[c,m,y].map(v=>Math.round(255*(1-v)*(1-k)))})`;
+
+  async function cachePage(n){
+    const pg=await state.pdf.getPage(n), v1=pg.getViewport({scale:1}), v=pg.getViewport({scale:2});
+    const cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+    const ctx=cv.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
+    await pg.render({canvasContext:ctx,viewport:v}).promise;
+    state.cache.set(n,{url:cv.toDataURL('image/jpeg',.85),w:v1.width,h:v1.height});
+  }
+
+  function svgOf(S,L){
+    let defs='',body='';
+    const used=new Set();
+    
+    L.poses.forEach((p,i)=>{
+      defs+=`<clipPath id="c${i}"><rect x="${p.x-p.bl}" y="${p.y-S.bleed}" width="${p.w+p.bl+p.br}" height="${p.h+2*S.bleed}"/></clipPath>`;
+      const c=p.page&&state.cache.get(p.page);
+      if(c){
+        if(!used.has(p.page)){used.add(p.page);defs+=`<image id="pg${p.page}" href="${c.url}" width="${c.w}" height="${c.h}"/>`}
+        const cx=p.x+p.w/2+p.dx,cy=p.y+p.h/2;
+        body+=`<g clip-path="url(#c${i})"><use href="#pg${p.page}" x="${cx-c.w/2}" y="${cy-c.h/2}" transform="rotate(${p.rot} ${cx} ${cy})"/></g>`;
+      }
+      if(S.guides){
+        body+=`<rect x="${p.x-p.bl}" y="${p.y-S.bleed}" width="${p.w+p.bl+p.br}" height="${p.h+2*S.bleed}" fill="none" stroke="#ef4444" stroke-width=".5" stroke-dasharray="3,3"/>`;
+        body+=`<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#f49200" stroke-width=".5" stroke-dasharray="2,2"/>`;
+      }
+      if(p.page)body+=`<g transform="translate(${p.x+6},${p.y+6})"><rect width="32" height="15" rx="3" fill="#0f172a" opacity=".85"/><text x="16" y="11" text-anchor="middle" fill="#fff" font-size="8" font-family="sans-serif" font-weight="bold">P.${p.page}</text></g>`;
+      else body+=`<g transform="translate(${p.x+6},${p.y+6})"><rect width="45" height="15" rx="3" fill="#475569" opacity=".85"/><text x="22.5" y="11" text-anchor="middle" fill="#fff" font-size="7" font-family="sans-serif">BLANCHE</text></g>`;
+    });
+
+    L.marks.forEach(m=>{
+      if(m.t==='line')body+=`<line x1="${m.x1}" y1="${m.y1}" x2="${m.x2}" y2="${m.y2}" stroke="#000" stroke-width="${m.w}"${m.dash?` stroke-dasharray="${m.dash}"`:''}/>`;
+      else if(m.t==='reg')body+=`<g stroke="#000" stroke-width=".4" fill="none"><circle cx="${m.x}" cy="${m.y}" r="${m.r}"/><line x1="${m.x-m.r-3}" y1="${m.y}" x2="${m.x+m.r+3}" y2="${m.y}"/><line x1="${m.x}" y1="${m.y-m.r-3}" x2="${m.x}" y2="${m.y+m.r+3}"/></g>`;
+      else if(m.t==='bar')body+=`<rect x="${m.x}" y="${m.y}" width="${m.s}" height="${m.s}" fill="${cmykRGB(m.c)}"/>`;
+      else body+=`<text x="${m.x}" y="${m.y}" font-size="${m.size}" font-family="sans-serif">${esc(m.text)}</text>`;
+    });
+
+    // GUIDE DE PINCE
+    if(S.gripGuide){
+      const gs=S.gripSide, gLen=S.gripLen, mLen=S.mordantLen;
+      let gx=0, gy=0, gw=S.sheetW, gh=S.sheetH;
+      let mx=0, my=0, mw=S.sheetW, mh=S.sheetH;
+
+      if(gs==='bottom'){
+        gy=S.sheetH-gLen; gh=gLen;
+        my=S.sheetH-mLen; mh=mLen;
+      }else if(gs==='top'){
+        gh=gLen; mh=mLen;
+      }else if(gs==='left'){
+        gw=gLen; mw=mLen;
+      }else if(gs==='right'){
+        gx=S.sheetW-gLen; gw=gLen;
+        mx=S.sheetW-mLen; mw=mLen;
+      }
+
+      body+=`<rect x="${mx}" y="${my}" width="${mw}" height="${mh}" fill="#f49200" fill-opacity="0.18" stroke="#f49200" stroke-width="0.75" stroke-dasharray="4,2"/>`;
+      body+=`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="none" stroke="#ea580c" stroke-width="1.25" stroke-dasharray="6,3"/>`;
+      
+      let p1x=gx+gw*0.25, p2x=gx+gw*0.75, py=gy+(gh/2);
+      if(gs==='left'||gs==='right'){
+        p1x=gx+(gw/2); py=gy+gh*0.25;
+      }
+      body+=`<g fill="#ea580c" stroke="#fff" stroke-width="0.5">
+        <circle cx="${p1x}" cy="${py}" r="4"/>
+        <circle cx="${p2x}" cy="${py}" r="4"/>
+        <text x="${p1x}" y="${py+10}" font-size="7" font-weight="bold" fill="#ea580c" text-anchor="middle">PINCE</text>
+        <text x="${p2x}" y="${py+10}" font-size="7" font-weight="bold" fill="#ea580c" text-anchor="middle">PINCE</text>
+      </g>`;
+    }
+
+    // GUIDE PLAQUE METALLIQUE
+    if(S.plateGuide){
+      const fs=Math.max(10,S.plateW/60);
+      const u=$('unit').value,k=U(),f=v=>+(v/k).toFixed(u==='mm'?1:2);
+      
+      const pl=`
+        <defs>
+          <linearGradient id="metalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#cbd5e1"/>
+            <stop offset="50%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#64748b"/>
+          </linearGradient>
+        </defs>
+        <rect x="${-S.ox}" y="${-S.oy}" width="${S.plateW}" height="${S.plateH}" fill="url(#metalGrad)" rx="4"/>
+        <rect x="${-S.ox}" y="${-S.oy}" width="${S.plateW}" height="${S.plateH}" fill="none" stroke="#2563eb" stroke-width="${fs/5}" stroke-dasharray="${fs} ${fs/2}"/>
+        <line x1="${-S.ox+S.plateW/2}" y1="${-S.oy}" x2="${-S.ox+S.plateW/2}" y2="${-S.oy+S.plateH}" stroke="#2563eb" stroke-width="0.75" stroke-dasharray="4,4"/>
+        <rect x="0" y="0" width="${S.sheetW}" height="${S.sheetH}" fill="#ffffff"/>
+      `;
+      
+      const lb=`
+        <g font-family="sans-serif" font-size="${fs}" font-weight="bold">
+          <text x="${-S.ox+fs/2}" y="${-S.oy+fs*1.3}" fill="#1e3a8a">Plaque : ${f(S.plateW)} x ${f(S.plateH)} ${u}</text>
+          <text x="${S.sheetW-fs/2}" y="${S.sheetH-fs/2}" text-anchor="end" fill="#475569">Feuille : ${f(S.sheetW)} x ${f(S.sheetH)} ${u}</text>
+        </g>
+      `;
+      return `<svg viewBox="${-S.ox} ${-S.oy} ${S.plateW} ${S.plateH}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="display:block"><defs>${defs}</defs>${pl}${body}${lb}</svg>`;
+    }
+
+    return `<svg viewBox="0 0 ${S.sheetW} ${S.sheetH}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="display:block;background:#fff"><defs>${defs}</defs>${body}</svg>`;
+  }
+
+  let tok=0,timer=0;
+  async function renderPreview(){
+    const my=++tok, S=readSettings();state.S=S;
+    state.sheet=Math.min(state.sheet,S.nSheets-1);
+    const L=computeLayout(S,state.sheet,state.side);
+    
+    $('i-plate').textContent=`${+(S.plateW/U()).toFixed(2)} x ${+(S.plateH/U()).toFixed(2)} ${$('unit').value}`;
+    $('i-sheet').textContent=`${state.sheet+1} / ${S.nSheets}`;
+    $('i-poses').textContent=`${S.G.nx*(S.mode==='saddle'?2:1)} x ${S.G.ny} (${L.poses.length}/côté)${S.r90?' · 90°':''}`;
+    $('i-waste').textContent=Math.max(0,Math.round((1-L.poses.length*S.docW*S.docH/(S.sheetW*S.sheetH))*100))+'%';
+    $('warn').textContent=S.warn.join(' ');
+    
+    if(state.pdf)for(const n of new Set(L.poses.map(p=>p.page).filter(Boolean))){
+      if(n>state.pdf.numPages||state.cache.has(n))continue;
+      await cachePage(n);if(my!==tok)return;
+    }
+    
+    $('wrap').innerHTML=svgOf(S,L);
+    if(state.fit)fit();else applyZoom();
+  }
+  function schedule(){clearTimeout(timer);timer=setTimeout(()=>{save();renderPreview()},150)}
+
+  function fit(){
+    const v=$('vp'),S=state.S;if(!S)return;
+    state.z=Math.max(.05,Math.min((v.clientWidth-60)/S.vw,(v.clientHeight-60)/S.vh));
+    applyZoom();
+  }
+  function applyZoom(){
+    const S=state.S,w=$('wrap');
+    w.style.width=S.vw*state.z+'px';w.style.height=S.vh*state.z+'px';
+    $('zoom').textContent=Math.round(state.z/(96/72)*100)+'%';
+  }
+  $('z-in').onclick=()=>{state.fit=false;state.z*=1.25;applyZoom()};
+  $('z-out').onclick=()=>{state.fit=false;state.z/=1.25;applyZoom()};
+  $('z-fit').onclick=()=>{state.fit=true;fit()};
+  addEventListener('resize',()=>state.fit&&fit());
+
+  $('side').addEventListener('input',e=>{
+    const id=e.target.id;
+    if(id==='unit')convertUnit();
+    updateOut();
+    
+    if(id==='align-x'||id==='align-y'||id==='plate-w'||id==='plate-h'||id==='sheet-w'||id==='sheet-h'){
+      updateAlignments();
+    }
+
+    if(id==='sheet-preset'&&SHEETS[e.target.value]){[$('sheet-w').value,$('sheet-h').value]=SHEETS[e.target.value].map(fromIn);updateAlignments();}
+    if(id==='doc-preset'&&DOCS[e.target.value]){[$('doc-w').value,$('doc-h').value]=DOCS[e.target.value].map(fromIn)}
+    if(id==='sheet-w'||id==='sheet-h')$('sheet-preset').value='custom';
+    if(id==='plate-preset'&&PLATES[e.target.value]){[$('plate-w').value,$('plate-h').value]=PLATES[e.target.value].map(fromMM);updateAlignments();}
+    if(id==='plate-w'||id==='plate-h')$('plate-preset').value='custom';
+    enforcePlate(id==='plate-preset');
+    if(id==='doc-w'||id==='doc-h')$('doc-preset').value='custom';
+    
+    schedule();
+  });
+
+  $('b-swap').onclick=()=>{
+    const a=$('sheet-w').value;$('sheet-w').value=$('sheet-h').value;$('sheet-h').value=a;
+    $('sheet-preset').value='custom';updateAlignments();enforcePlate(true);schedule();
+  };
+
+  $('b-pswap').onclick=()=>{
+    for(const [a,b] of [['plate-w','plate-h'],['sheet-w','sheet-h']]){const t=$(a).value;$(a).value=$(b).value;$(b).value=t}
+    $('plate-preset').value='custom';$('sheet-preset').value='custom';updateAlignments();enforcePlate(true);schedule();
+  };
+
+  $('side').addEventListener('change',e=>{
+    if(['plate-w','plate-h','sheet-w','sheet-h'].includes(e.target.id)){enforcePlate(true);schedule()}
+  });
+
+  $('side-sel').onchange=e=>{state.side=e.target.value;renderPreview()};
+  $('b-prev').onclick=()=>{if(state.sheet>0){state.sheet--;renderPreview()}};
+  $('b-next').onclick=()=>{if(state.sheet<state.S.nSheets-1){state.sheet++;renderPreview()}};
+  $('btn-export').onclick=exportOut;
+  $('btn-dummy').onclick=()=>exportDummy().catch(e=>{console.error(e);showMsg('Export impossible : '+e.message)});
+
+  const dz=$('dz');
+  dz.onclick=()=>$('file').click();
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('border-orange-500','bg-slate-900')};
+  dz.ondragleave=()=>dz.classList.remove('border-orange-500');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('border-orange-500');loadFile(e.dataTransfer.files[0])};
+  $('file').onchange=e=>loadFile(e.target.files[0]);
+
+  async function loadFile(f){
+    if(!f||f.type!=='application/pdf')return;
+    const buf=await f.arrayBuffer();
+    state.raw=buf.slice(0);state.name=f.name.replace(/\.pdf$/i,'');
+    state.cache.clear();
+    state.pdf=await pdfjsLib.getDocument({data:buf.slice(0)}).promise;
+    $('fname').textContent=f.name;$('pages').value=state.pdf.numPages;
+    schedule();
+  }
+
+  function save(){try{const o={};document.querySelectorAll('#side [id]').forEach(el=>{
+    if(el.type==='checkbox')o[el.id]=el.checked;else if(el.type!=='file'&&el.tagName!=='DIV'&&el.tagName!=='SPAN'&&el.tagName!=='BUTTON')o[el.id]=el.value});
+    localStorage.setItem('impo-settings',JSON.stringify(o))}catch{}}
+  function restore(){try{const o=JSON.parse(localStorage.getItem('impo-settings')||'{}');
+    for(const k in o){const el=$(k);if(!el)continue;if(el.type==='checkbox')el.checked=o[k];else el.value=o[k]}}catch{}}
+
+  function drawMarks(page,L,Y,font,KK,REG){
+    const {cmyk}=PDFLib;
+    for(const m of L.marks){
+      if(m.t==='line')page.drawLine({start:{x:m.x1,y:Y(m.y1)},end:{x:m.x2,y:Y(m.y2)},thickness:m.w,color:KK,...(m.dash?{dashArray:m.dash}:{})});
+      else if(m.t==='reg'){
+        page.drawCircle({x:m.x,y:Y(m.y),size:m.r,borderWidth:.4,borderColor:REG});
+        page.drawLine({start:{x:m.x-m.r-3,y:Y(m.y)},end:{x:m.x+m.r+3,y:Y(m.y)},thickness:.4,color:REG});
+        page.drawLine({start:{x:m.x,y:Y(m.y)-m.r-3},end:{x:m.x,y:Y(m.y)+m.r+3},thickness:.4,color:REG});
+      }else if(m.t==='bar')page.drawRectangle({x:m.x,y:Y(m.y)-m.s,width:m.s,height:m.s,color:cmyk(...m.c)});
+      else if(font)page.drawText(m.text.replace(/[^\x20-\x7E]/g,'?'),{x:m.x,y:Y(m.y),size:m.size,font,color:KK});
+    }
+  }
+
+  async function exportPDF(){
+    const {PDFDocument,StandardFonts,cmyk,pushGraphicsState,popGraphicsState,rectangle,clip,endPath,concatTransformationMatrix}=PDFLib;
+    const S=readSettings(),out=await PDFDocument.create(),x4=$('out-format').value==='pdfx4';
+    if(x4&&!PROFILES[$('profile').value]){showMsg('Sélectionnez un profil pour produire un PDF/X-4.');return}
+    const font=x4?null:await out.embedFont(StandardFonts.Helvetica);applyIntent(out,x4,`${S.name} - imposition`);
+    let src=null;
+    if(state.raw)try{src=await PDFDocument.load(state.raw.slice(0),{ignoreEncryption:true})}catch(e){showMsg('PDF source illisible : '+e.message);return}
+    const emb=new Map(),KK=cmyk(0,0,0,1),REG=cmyk(1,1,1,1);
+
+    for(let sh=0;sh<S.nSheets;sh++)for(const side of ['front','back']){
+      const L=computeLayout(S,sh,side),page=out.addPage([S.sheetW,S.sheetH]),Y=y=>S.sheetH-y;
+      if(x4){const G=S.G,yb=S.sheetH-(G.y0+G.bh),bx=Math.max(0,G.x0-S.bleed),by=Math.max(0,yb-S.bleed);
+        page.setTrimBox(G.x0,yb,G.bw,G.bh);
+        page.setBleedBox(bx,by,Math.min(S.sheetW,G.x0+G.bw+S.bleed)-bx,Math.min(S.sheetH,yb+G.bh+S.bleed)-by)}
+      for(const p of L.poses){
+        if(!src||!p.page||p.page>src.getPageCount())continue;
+        const sp=src.getPage(p.page-1),mb=sp.getMediaBox(),tb=sp.getTrimBox();
+        let e=emb.get(p.page);
+        if(!e){e=await out.embedPage(sp,{left:mb.x,bottom:mb.y,right:mb.x+mb.width,top:mb.y+mb.height});emb.set(p.page,e)}
+        const th=(p.rot+sp.getRotation().angle)*Math.PI/180,a=Math.cos(th),b=-Math.sin(th),c=Math.sin(th),d=a;
+        const cx=p.x+p.w/2+p.dx,cy=Y(p.y+p.h/2),tw=tb.width,thh=tb.height;
+        page.pushOperators(pushGraphicsState(),rectangle(p.x-p.bl,Y(p.y+p.h)-S.bleed,p.w+p.bl+p.br,p.h+2*S.bleed),clip(),endPath(),
+          concatTransformationMatrix(a,b,c,d,cx-(a*tw/2+c*thh/2),cy-(b*tw/2+d*thh/2)));
+        page.drawPage(e,{x:-(tb.x-mb.x),y:-(tb.y-mb.y)});
+        page.pushOperators(popGraphicsState());
+      }
+      drawMarks(page,L,Y,font,KK,REG);
+    }
+    const bytes=await out.save();if(x4)bytes[7]=54;
+    const blob=new Blob([bytes],{type:'application/pdf'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=`${S.name}-imposition-${num('sheet-w',0)}x${num('sheet-h',0)}${$('unit').value}${x4?'-PDFX4':''}.pdf`;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }
+
+  const PROFILES={fogra39:['FOGRA39','Coated FOGRA39 (ISO 12647-2:2004)',330],fogra51:['FOGRA51','PSO Coated v3 (FOGRA51)',300],
+    fogra47:['FOGRA47','PSO Uncoated v3 (FOGRA47)',300],gracol:['CGATS TR 006','GRACoL 2006 Coated #1',300],swop:['CGATS TR 001','SWOP 2006 Coated #3',300]};
+
+  function updateOut(){
+    const f=$('out-format').value,vec=f==='pdf'||f==='pdfx4',pr=PROFILES[$('profile').value];
+    $('out-dpi').disabled=vec;
+    $('out-hint').textContent=(vec?'La résolution s\'applique aux formats images. ':'')+
+      (pr?`Profil sélectionné : « ${pr[1]} ». Encrage total : ${pr[2]}%. `:'Profil par défaut. ')+
+      (f==='pdfx4'?`Norme ISO PDF/X-4 active.`:'');
+  }
+
+  $('icc').onchange=async e=>{
+    const fl=e.target.files[0];state.icc=null;
+    if(fl){const b=new Uint8Array(await fl.arrayBuffer()),sg=o=>String.fromCharCode(...b.slice(o,o+4));
+      if(b.length<128||sg(36)!=='acsp'||sg(16)!=='CMYK'){showMsg('Profil ICC invalide.');e.target.value=''}else state.icc=b}
+    updateOut();
+  };
+
+  function applyIntent(doc,x4,title){
+    const pr=PROFILES[$('profile').value];if(!pr)return;
+    const {PDFString,PDFName}=PDFLib,ctx=doc.context;
+    const d={Type:'OutputIntent',S:'GTS_PDFX',OutputConditionIdentifier:PDFString.of(pr[0]),RegistryName:PDFString.of('http://www.color.org'),Info:PDFString.of(pr[1])};
+    if(state.icc)d.DestOutputProfile=ctx.register(ctx.flateStream(state.icc,{N:4}));
+    doc.catalog.set(PDFName.of('OutputIntents'),ctx.obj([ctx.obj(d)]));
+    if(!x4)return;
+    const now=new Date(),iso=now.toISOString().replace(/\.\d+Z$/,'Z'),tool="L'Imposeur";
+    doc.setTitle(title);doc.setProducer(tool);doc.setCreator(tool);doc.setCreationDate(now);doc.setModificationDate(now);
+    const info=doc.getInfoDict();info.set(PDFName.of('GTS_PDFXVersion'),PDFString.of('PDF/X-4'));info.set(PDFName.of('Trapped'),PDFName.of('False'));
+    const xmp=`<?xpacket begin="\uFEFF" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description rdf:about="" xmlns:pdfxid="http://www.npes.org/pdfx/ns/id/" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:pdf="http://ns.adobe.com/pdf/1.3/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpMM="http://ns.adobe.com/xap/1.0/mm/">
+<pdfxid:GTS_PDFXVersion>PDF/X-4</pdfxid:GTS_PDFXVersion>
+<xmp:CreateDate>${iso}</xmp:CreateDate><xmp:ModifyDate>${iso}</xmp:ModifyDate><xmp:MetadataDate>${iso}</xmp:MetadataDate><xmp:CreatorTool>${esc(tool)}</xmp:CreatorTool>
+<pdf:Producer>${esc(tool)}</pdf:Producer><pdf:Trapped>False</pdf:Trapped>
+<dc:format>application/pdf</dc:format><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${esc(title)}</rdf:li></rdf:Alt></dc:title>
+<xmpMM:DocumentID>uuid:${crypto.randomUUID()}</xmpMM:DocumentID><xmpMM:InstanceID>uuid:${crypto.randomUUID()}</xmpMM:InstanceID><xmpMM:VersionID>1</xmpMM:VersionID><xmpMM:RenditionClass>default</xmpMM:RenditionClass>
+</rdf:Description></rdf:RDF></x:xmpmeta>
+<?xpacket end="w"?>`;
+    doc.catalog.set(PDFName.of('Metadata'),ctx.register(ctx.stream(new TextEncoder().encode(xmp),{Type:'Metadata',Subtype:'XML'})));
+  }
+
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const download=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+
+  function pngDpi(buf,dpi){
+    const ppm=Math.round(dpi/0.0254),b=new Uint8Array(buf),ch=new Uint8Array(21),dv=new DataView(ch.buffer);
+    dv.setUint32(0,9);ch.set([112,72,89,115],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;
+    let c=-1;for(let i=4;i<17;i++){c^=ch[i];for(let j=0;j<8;j++)c=c&1?(c>>>1)^0xEDB88320:c>>>1}
+    dv.setUint32(17,(c^-1)>>>0);
+    const o=new Uint8Array(b.length+21);o.set(b.subarray(0,33));o.set(ch,33);o.set(b.subarray(33),54);return o;
+  }
+
+  async function rasterSheet(S,L,dpi){
+    const lim=Math.min(16384/Math.max(S.sheetW,S.sheetH),Math.sqrt(2e8/(S.sheetW*S.sheetH)));
+    const k=Math.min(dpi/72,lim),cv=document.createElement('canvas');
+    cv.width=Math.round(S.sheetW*k);cv.height=Math.round(S.sheetH*k);
+    const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.scale(k,k);
+    const tmp=new Map();
+    for(const p of L.poses){
+      if(!state.pdf||!p.page||p.page>state.pdf.numPages)continue;
+      let t=tmp.get(p.page);
+      if(!t){
+        if(tmp.size>=4)tmp.delete(tmp.keys().next().value);
+        const pg=await state.pdf.getPage(p.page),v=pg.getViewport({scale:k}),c=document.createElement('canvas');
+        c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);
+        const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);
+        await pg.render({canvasContext:cx,viewport:v}).promise;
+        t={c,w:v.width/k,h:v.height/k};tmp.set(p.page,t);
+      }
+      x.save();x.beginPath();x.rect(p.x-p.bl,p.y-S.bleed,p.w+p.bl+p.br,p.h+2*S.bleed);x.clip();
+      x.translate(p.x+p.w/2+p.dx,p.y+p.h/2);x.rotate(p.rot*Math.PI/180);x.drawImage(t.c,-t.w/2,-t.h/2,t.w,t.h);x.restore();
+    }
+    x.strokeStyle='#000';
+    for(const m of L.marks){
+      if(m.t==='line'){x.lineWidth=Math.max(m.w,1/k);x.setLineDash(m.dash||[]);x.beginPath();x.moveTo(m.x1,m.y1);x.lineTo(m.x2,m.y2);x.stroke()}
+      else if(m.t==='reg'){x.lineWidth=Math.max(.4,1/k);x.setLineDash([]);x.beginPath();x.arc(m.x,m.y,m.r,0,7);
+        x.moveTo(m.x-m.r-3,m.y);x.lineTo(m.x+m.r+3,m.y);x.moveTo(m.x,m.y-m.r-3);x.lineTo(m.x,m.y+m.r+3);x.stroke()}
+      else if(m.t==='bar'){x.fillStyle=cmykRGB(m.c);x.fillRect(m.x,m.y,m.s,m.s)}
+      else{x.fillStyle='#000';x.font=`${m.size}px sans-serif`;x.fillText(m.text,m.x,m.y)}
+    }
+    return {cv,k,clamped:k<dpi/72-1e-6};
+  }
+
+  async function exportRaster(S,fmt,dpi){
+    const {PDFDocument}=PDFLib,out=fmt==='pdfr'?await PDFDocument.create():null,btn=$('btn-export'),total=S.nSheets*2;
+    if(out)applyIntent(out);
+    let n=0,clamped=false;
+    for(let sh=0;sh<S.nSheets;sh++)for(const side of ['front','back']){
+      btn.textContent=`Génération ${++n}/${total}…`;
+      const r=await rasterSheet(S,computeLayout(S,sh,side),dpi);clamped=clamped||r.clamped;
+      if(fmt==='png'){
+        const blob=await new Promise(res=>r.cv.toBlob(res,'image/png'));
+        download(new Blob([pngDpi(await blob.arrayBuffer(),r.k*72)],{type:'image/png'}),`${S.name}-F${sh+1}-${side==='front'?'recto':'verso'}-${dpi}dpi.png`);
+        await sleep(400);
+      }else{
+        const blob=await new Promise(res=>r.cv.toBlob(res,'image/jpeg',.92));
+        const img=await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
+        out.addPage([S.sheetW,S.sheetH]).drawImage(img,{x:0,y:0,width:S.sheetW,height:S.sheetH});
+      }
+    }
+    if(out)download(new Blob([await out.save()],{type:'application/pdf'}),`${S.name}-raster-${dpi}dpi.pdf`);
+    if(clamped)showMsg('Résolution réduite : limite de taille maximale dépassée.');
+  }
+
+  async function exportDummy(){
+    const {PDFDocument,StandardFonts,cmyk,rgb,degrees}=PDFLib,S=readSettings(),out=await PDFDocument.create();
+    const font=await out.embedFont(StandardFonts.HelveticaBold),KK=cmyk(0,0,0,1),REG=cmyk(1,1,1,1);
+    const ORANGE=rgb(.957,.573,0),RED=rgb(.93,.27,.27),GREY=rgb(.55,.55,.55);
+    for(let sh=0;sh<S.nSheets;sh++)for(const side of ['front','back']){
+      const L=computeLayout(S,sh,side),page=out.addPage([S.sheetW,S.sheetH]),Y=y=>S.sheetH-y;
+      for(const p of L.poses){
+        const yb=Y(p.y+p.h);
+        page.drawRectangle({x:p.x-p.bl,y:yb-S.bleed,width:p.w+p.bl+p.br,height:p.h+2*S.bleed,borderColor:RED,borderWidth:.5,borderDashArray:[3,3]});
+        page.drawRectangle({x:p.x,y:yb,width:p.w,height:p.h,borderColor:ORANGE,borderWidth:.5,borderDashArray:[2,2]});
+        if(p.foldR)page.drawLine({start:{x:p.x+p.w,y:yb},end:{x:p.x+p.w,y:yb+p.h},thickness:.6,color:ORANGE});
+        const txt=p.page?String(p.page):'BLANCHE',size=Math.min(p.w,p.h)*(p.page?.35:.1),w=font.widthOfTextAtSize(txt,size);
+        const ph=-p.rot*Math.PI/180,cx=p.x+p.w/2+p.dx,cy=yb+p.h/2,lx=-w/2,ly=-size*.35;
+        page.drawText(txt,{x:cx+lx*Math.cos(ph)-ly*Math.sin(ph),y:cy+lx*Math.sin(ph)+ly*Math.cos(ph),size,font,color:p.page?KK:GREY,rotate:degrees(-p.rot)});
+      }
+      drawMarks(page,L,Y,font,KK,REG);
+    }
+    download(new Blob([await out.save()],{type:'application/pdf'}),`${S.name}-dummy.pdf`);
+  }
+
+  async function exportOut(){
+    const b=$('btn-export'),t=b.innerHTML,f=$('out-format').value;b.disabled=true;
+    try{if(f==='pdf'||f==='pdfx4')await exportPDF();else await exportRaster(readSettings(),f,num('out-dpi',300))}
+    catch(e){console.error(e);showMsg('Export impossible : '+e.message)}
+    finally{b.disabled=false;b.innerHTML=t}
+  }
+
+  restore();
+  unitUi();
+  updateAlignments();
+  enforcePlate(true);
+  updateOut();
+  renderPreview();
+});
+</script>
+</body>
+</html>
